@@ -1,0 +1,519 @@
+<style>
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.005); } 袋
+        100% { transform: scale(1); }
+    }
+    #canvas-wrapper {
+        animation: pulse 4s infinite ease-in-out;
+    }
+</style>
+<div id='game-container' style='text-align: center; font-family: "Microsoft JhengHei", Arial, sans-serif; background-color: #f0f0f0; padding: 20px; border-radius: 10px;'>
+    <div id='leaderboard' style='margin-bottom: 30px; padding: 10px; border-radius: 5px; display: flex; justify-content: center; align-items: center;'>
+        <strong style='font-size: 20px; margin-right: 10px;'>最高紀錄:</strong>
+        <div id='score-list' style='font-size: 16px; color: #555;'>尚無記錄</div>
+    </div>
+    <div id='score-display' style='font-size: 24px; margin-bottom: 10px;'>得分: 0</div>
+    <div id='timer-display' style='font-size: 20px; margin-bottom: 10px;'>時間: 00:00</div>
+    <div style='margin-bottom: 10px; max-width: 400px; width: 90%; margin-left: auto; margin-right: auto; display: flex; justify-content: center; gap: 8px;'>
+        <div style='display: flex; align-items: center; gap: 5px;'>
+            <label for='snakeColor' style='font-size: 14px;'>蛇身顏色:</label>
+            <input type='color' id='snakeColor' value='#00FF00' style='border: none; width: 24px; height: 24px; padding: 0; background-color: transparent;'>
+        </div>
+        <div style='display: flex; align-items: center; gap: 5px;'>
+            <label for='foodColor' style='font-size: 14px;'>食物顏色:</label>
+            <input type='color' id='foodColor' value='#FF0000' style='border: none; width: 24px; height: 24px; padding: 0; background-color: transparent;'>
+        </div>
+        <div style='display: flex; align-items: center; gap: 5px;'>
+            <label for='speedBoostFoodColor' style='font-size: 14px;'>加速食物顏色:</label>
+            <input type='color' id='speedBoostFoodColor' value='#FFFF00' style='border: none; width: 24px; height: 24px; padding: 0; background-color: transparent;'>
+        </div>
+    </div>
+    <div style='margin-bottom: 10px;'>
+        <button id='muteMusicBtn' style='padding: 5px 15px; font-size: 16px; cursor: pointer; background-color: #f44336; color: white; border: none; border-radius: 20px;'>靜音音樂</button>
+        <button id='pauseBtn' style='padding: 5px 15px; font-size: 16px; cursor: pointer; background-color: #2196F3; color: white; border: none; border-radius: 20px; margin-left: 10px; display: none;'>暫停遊戲</button>
+        <button id='clearLeaderboardBtn' style='padding: 5px 15px; font-size: 16px; cursor: pointer; background-color: #FFC107; color: white; border: none; border-radius: 20px; margin-left: 10px;'>刷新最高紀錄</button>
+    </div>
+
+    <div id='canvas-wrapper' style='position: relative; max-width: 400px; width: 90%; margin: 20px auto; aspect-ratio: 1 / 1; display: block;'>
+        <canvas id='snakeGame' width='400' height='400' style='background-color: #000; width: 100%; height: 100%; display: block;'></canvas>
+        <div id='overlay' style='position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white;'>
+            <div id='status-text' style='font-size: 30px; margin-bottom: 20px;'>貪吃蛇</div>
+            <button id='action-btn' style='padding: 10px 30px; font-size: 20px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 20px;'>開始遊戲</button>
+        </div>
+    </div>
+    <audio id='backgroundMusic' loop src='https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'></audio>
+    <audio id='eatSound' src='https://www.soundjay.com/buttons/beep-07.mp3'></audio>
+    <audio id='gameOverSound' src='https://www.soundjay.com/buttons/beep-03.mp3'></audio>
+    <audio id='winSound' src='https://www.soundjay.com/buttons/beep-08.mp3'></audio>
+
+    <!-- Virtual Joystick for Mobile -->
+    <div id="virtual-joystick" style="margin-top: 20px; user-select: none; -webkit-user-select: none; display: flex; justify-content: center;">
+        <div style="display: flex;
+                    flex-direction: row;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 2.5vw; /* Changed from 10px to 2.5vw for responsive spacing */
+                    max-width: 400px; /* Match canvas max width */
+                    width: 100%; /* Make it take full available width within its container */
+                    height: 80px; /* Height of buttons */
+                    margin: 0 auto;">
+            <button id="joyLeft" style="flex: 1; height: 80px; font-size: 28px; background-color: transparent; color: green; border: none; border-radius: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;">左</button>
+            <button id="joyUp" style="flex: 1; height: 80px; font-size: 28px; background-color: transparent; color: green; border: none; border-radius: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;">上</button>
+            <button id="joyDown" style="flex: 1; height: 80px; font-size: 28px; background-color: transparent; color: green; border: none; border-radius: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;">下</button>
+            <button id="joyRight" style="flex: 1; height: 80px; font-size: 28px; background-color: transparent; color: green; border: none; border-radius: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;">右</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+(function() {
+    const canvas = document.getElementById('snakeGame');
+    const ctx = canvas.getContext('2d');
+    const scoreElement = document.getElementById('score-display');
+    const scoreListElement = document.getElementById('score-list');
+    const timerElement = document.getElementById('timer-display');
+    const overlay = document.getElementById('overlay');
+    const statusText = document.getElementById('status-text');
+    const actionBtn = document.getElementById('action-btn');
+
+    const snakeColorPicker = document.getElementById('snakeColor');
+    const foodColorPicker = document.getElementById('foodColor');
+    const speedBoostFoodColorPicker = document.getElementById('speedBoostFoodColor');
+    const bgColorPicker = document.getElementById('bgColor'); // Keep variable for script logic if needed, but remove from HTML display
+    const muteMusicBtn = document.getElementById('muteMusicBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const clearLeaderboardBtn = document.getElementById('clearLeaderboardBtn'); // Added button
+    const backgroundMusic = document.getElementById('backgroundMusic');
+    const eatSound = document = document.getElementById('eatSound');
+    const gameOverSound = document.getElementById('gameOverSound'); // New game over sound
+    const winSound = document.getElementById('winSound'); // New win sound
+
+    // Vibration controls
+    // Removed vibrationDurationInput and vibrationDurationValueSpan as the div containing them was removed
+    let vibrationDurationMs = 0; // Set to 0 as vibration is removed
+
+    // Joystick buttons
+    const joyUpBtn = document.getElementById('joyUp');
+    const joyDownBtn = document.getElementById('joyDown');
+    const joyLeftBtn = document.getElementById('joyLeft');
+    const joyRightBtn = document.getElementById('joyRight');
+
+    const gridSize = 20;
+    const tileCount = canvas.width / gridSize;
+
+    let snake, food, dx, dy, score, gameLoop, isGameOver;
+    let baseSpeed = 400; // Slower base speed for easier gameplay
+    let currentSpeed;
+    let highScores = JSON.parse(localStorage.getItem('snakeHighScores')) || [];
+
+    let snakeColor = snakeColorPicker.value;
+    let foodColor = foodColorPicker.value;
+    let speedBoostFoodColor = speedBoostFoodColorPicker.value;
+    let bgColor = '#000000'; // Default background color, since picker is removed
+
+    let countdownTime;
+    let gameTimeInterval; // Renamed for clarity
+    let isMusicMuted = false;
+    let isPaused = false;
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const touchThreshold = 30; // Minimum swipe distance to register
+
+    let isSpeedBoostActive = false;
+    let speedBoostDurationMs = 5000; // 5 seconds
+    let speedBoostTimeoutId = null;
+    let originalGameSpeed = baseSpeed;
+
+    const targetScore = 300; // Define the target score for winning
+
+    // Converts a hex color to RGB array [r, g, b]
+    function hexToRgb(hex) {
+        var bigint = parseInt(hex.slice(1), 16);
+        var r = (bigint >> 16) & 255;
+        var g = (bigint >> 8) & 255;
+        var b = bigint & 255;
+        return [r, g, b];
+    }
+
+    // Interpolates between two RGB colors
+    function interpolateRgb(rgb1, rgb2, factor) {
+        return [
+            Math.round(rgb1[0] + factor * (rgb2[0] - rgb1[0])),
+            Math.round(rgb1[1] + factor * (rgb2[1] - rgb1[1])),
+            Math.round(rgb1[2] + factor * (rgb2[2] - rgb1[2]))
+        ];
+    }
+
+    // Converts an RGB array [r, g, b] to a CSS rgb() string
+    function rgbToCss(rgb) {
+        return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+        return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+    }
+
+    function updateTimer() {
+        countdownTime--;
+        timerElement.innerText = '時間: ' + formatTime(countdownTime);
+        if (countdownTime <= 0) {
+            gameOver();
+            return;
+        }
+    }
+
+    function displayLeaderboard() {
+        if (highScores.length === 0) {
+            scoreListElement.innerHTML = '尚無記錄';
+        } else {
+            const scoresToShow = highScores.slice(0, 3);
+            if (scoresToShow.length === 0) {
+                scoreListElement.innerHTML = '尚無記錄';
+            } else {
+                scoreListElement.innerHTML = scoresToShow.join(' <span style="color: #ccc;">|</span> ');
+            }
+        }
+    }
+
+    function updateLeaderboard(newScore) {
+        highScores.push(newScore);
+        highScores.sort((a, b) => b - a);
+        highScores = highScores.slice(0, 5); // Keep top 5, though only 1 is displayed
+        localStorage.setItem('snakeHighScores', JSON.stringify(highScores));
+        displayLeaderboard();
+    }
+
+    function initGame() {
+        snake = [{x: 10, y: 10}];
+        spawnFood();
+        dx = 1; dy = 0;
+        score = 0;
+        currentSpeed = baseSpeed;
+        originalGameSpeed = baseSpeed; // Reset original speed too
+        isSpeedBoostActive = false; // Reset speed boost state
+        if (speedBoostTimeoutId) clearTimeout(speedBoostTimeoutId);
+
+        isGameOver = false;
+        isPaused = false; // Ensure game starts unpaused
+        countdownTime = 180; // Set initial countdown time to 180 seconds
+
+        scoreElement.innerText = '得分: ' + score;
+
+        // Manage overlay and buttons
+        overlay.style.display = 'none';
+        statusText.innerText = ''; // Clear status text during game
+        actionBtn.style.display = 'none'; // Hide Start/Restart button during game
+        pauseBtn.style.display = 'inline-block'; // Show pause button
+        pauseBtn.innerText = '暫停遊戲';
+
+        resetInterval();
+
+        // Start timer
+        timerElement.innerText = '時間: ' + formatTime(countdownTime);
+        if (gameTimeInterval) clearInterval(gameTimeInterval);
+        gameTimeInterval = setInterval(updateTimer, 1000);
+
+        // Play background music if not muted
+        if (!isMusicMuted) {
+            backgroundMusic.play().catch(e => console.log("Music auto-play prevented:", e));
+        }
+    }
+
+    function spawnFood() {
+        let newFood = {x: Math.floor(Math.random() * tileCount), y: Math.floor(Math.random() * tileCount)};
+        // 1 in 5 chance for speed boost food
+        newFood.isSpeedBoost = (Math.random() < 0.2);
+
+        // Make sure food doesn't spawn on snake body
+        for (let part = 0; part < snake.length; part++) {
+            if (part.x === newFood.x && part.y === newFood.y) return spawnFood();
+        }
+        food = newFood;
+    }
+
+    function resetInterval() {
+        if(gameLoop) clearInterval(gameLoop);
+        gameLoop = setInterval(draw, currentSpeed);
+    }
+
+    function activateSpeedBoost() {
+        if (speedBoostTimeoutId) clearTimeout(speedBoostTimeoutId); // Clear any existing boost
+
+        originalGameSpeed = currentSpeed; // Store current speed before boost
+        currentSpeed = Math.max(50, currentSpeed / 2); // Make it faster, minimum 50ms interval
+        isSpeedBoostActive = true;
+        resetInterval();
+        speedBoostTimeoutId = setTimeout(endSpeedBoost, speedBoostDurationMs);
+    }
+
+    function endSpeedBoost() {
+        currentSpeed = originalGameSpeed; // Revert to speed before boost
+        isSpeedBoostActive = false;
+        resetInterval();
+        speedBoostTimeoutId = null;
+    }
+
+    function draw() {
+        if (isPaused) return; // Do not update game state if paused
+
+        let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+        // Implement wrap-around logic for wall collisions
+        if (head.x < 0) head.x = tileCount - 1;
+        else if (head.x >= tileCount) head.x = 0;
+        if (head.y < 0) head.y = tileCount - 1;
+        else if (head.y >= tileCount) head.y = 0;
+
+        // Removed self-collision game over condition
+        // for (let i = 0; i < snake.length; i++) {
+        //     if (snake[i].x === head.x && snake[i].y === head.y) {
+        //         gameOver();
+        //         return;
+        //     }
+        // }
+
+        snake.unshift(head);
+
+        if (head.x === food.x && head.y === food.y) {
+            if (food.isSpeedBoost) {
+                score += 50; // Higher score for speed boost food
+                activateSpeedBoost();
+            } else {
+                score += 10;
+            }
+            scoreElement.innerText = '得分: ' + score;
+            spawnFood();
+            eatSound.play(); // Play sound effect
+            // Speed increases even slower to keep it easy, only if not in speed boost
+            if (!isSpeedBoostActive && currentSpeed > 150) {
+                currentSpeed -= 2;
+                originalGameSpeed = currentSpeed; // Update originalGameSpeed if not boosting
+                resetInterval();
+            }
+
+            // Check for winning condition
+            if (score >= targetScore) {
+                winGame();
+                return;
+            }
+
+        } else {
+            snake.pop();
+        }
+
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // --- Start Gradient effect for snake --- For flickering effect, check if speed boost is active
+        snake.forEach((part, index) => {
+            let fillColor;
+            if (isSpeedBoostActive && (Math.floor(Date.now() / 150) % 2) === 0) { // Flickers every 150ms
+                fillColor = speedBoostFoodColor; // Use speed boost food color for flicker
+            } else {
+                const headRgb = hexToRgb(snakeColor);
+                const tailRgb = interpolateRgb(headRgb, [0, 0, 0], 0.6);
+                const factor = snake.length > 1 ? index / (snake.length - 1) : 0;
+                const segmentRgb = interpolateRgb(headRgb, tailRgb, factor);
+                fillColor = rgbToCss(segmentRgb);
+            }
+            ctx.fillStyle = fillColor;
+            ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+        });
+        // --- End Gradient effect for snake ---
+
+        ctx.fillStyle = food.isSpeedBoost ? speedBoostFoodColor : foodColor;
+        ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+    }
+
+    function togglePause() {
+        if (isGameOver) return; // Cannot pause if game is over
+
+        isPaused = !isPaused;
+
+        if (isPaused) {
+            clearInterval(gameLoop);
+            if (speedBoostTimeoutId) clearTimeout(speedBoostTimeoutId); // Pause speed boost timer
+            clearInterval(gameTimeInterval); // Stop timer
+            backgroundMusic.pause();
+            pauseBtn.innerText = '繼續遊戲';
+            statusText.innerText = '遊戲暫停'; // Show pause status
+            overlay.style.display = 'flex'; // Show overlay
+            actionBtn.style.display = 'none'; // Ensure action button remains hidden
+        } else {
+            resetInterval(); // Restarts gameLoop
+            if (isSpeedBoostActive) { // Resume speed boost timer if active
+                speedBoostTimeoutId = setTimeout(endSpeedBoost, speedBoostDurationMs - (Date.now() - (speedBoostTimeoutId - speedBoostDurationMs))); // This part is tricky to get right, simpler to just end boost or restart it
+                // For simplicity, let's just end it if paused, and if user wants to keep it, can request it.
+                endSpeedBoost(); // Simpler: end boost on pause/resume
+            }
+            gameTimeInterval = setInterval(updateTimer, 1000); // Restart timer
+            if (!isMusicMuted) { // Only play if not muted
+                backgroundMusic.play().catch(e => console.log("Music auto-play prevented:", e));
+            }
+            pauseBtn.innerText = '暫停遊戲';
+            overlay.style.display = 'none'; // Hide overlay
+        }
+    }
+
+    function gameOver() {
+        clearInterval(gameLoop);
+        if (gameTimeInterval) clearInterval(gameTimeInterval); // Stop timer
+        if (speedBoostTimeoutId) clearTimeout(speedBoostTimeoutId); // Clear speed boost timeout
+        isSpeedBoostActive = false; // Reset speed boost state
+
+        isGameOver = true;
+        updateLeaderboard(score);
+        statusText.innerText = '遊戲結束！最終得分: ' + score; // Modified line
+        actionBtn.innerText = '重新開始';
+        actionBtn.style.display = 'inline-block'; // Show restart button
+        overlay.style.display = 'flex';
+        pauseBtn.style.display = 'none'; // Hide pause button on game over
+        backgroundMusic.pause(); // Pause music on game over
+        backgroundMusic.currentTime = 0; // Reset music to start
+        gameOverSound.play(); // Play game over sound
+    }
+
+    function winGame() {
+        clearInterval(gameLoop);
+        if (gameTimeInterval) clearInterval(gameTimeInterval); // Stop timer
+        if (speedBoostTimeoutId) clearTimeout(speedBoostTimeoutId); // Clear speed boost timeout
+        isSpeedBoostActive = false; // Reset speed boost state
+
+        isGameOver = true; // Mark game as over
+        updateLeaderboard(score);
+        statusText.innerText = '恭喜您過關！最終得分: ' + score; // Winning message
+        actionBtn.innerText = '重新開始';
+        actionBtn.style.display = 'inline-block'; // Show restart button
+        overlay.style.display = 'flex';
+        pauseBtn.style.display = 'none'; // Hide pause button
+        backgroundMusic.pause(); // Pause music
+        backgroundMusic.currentTime = 0; // Reset music
+        winSound.play(); // Play win sound
+
+        // Confetti effect for winning
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+    }
+
+    window.addEventListener('keydown', e => {
+        if (isGameOver) {
+            if (e.key === 'r' || e.key === 'R') {
+                initGame();
+            }
+        }
+        // Add 'P' or 'Escape' for pause/resume
+        if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+            togglePause();
+        } else {
+            // Only allow movement if not paused
+            if (!isPaused) {
+                switch(e.key) {
+                    case 'ArrowUp': if (dy === 0) { dx = 0; dy = -1; } break;
+                    case 'ArrowDown': if (dy === 0) { dx = 0; dy = 1; } break;
+                    case 'ArrowLeft': if (dx === 0) { dx = -1; dy = 0; } break;
+                    case 'ArrowRight': if (dx === 0) { dx = 1; dy = 0; } break;
+                }
+            }
+        }
+    });
+
+    // Touch controls for mobile (swipe on canvas)
+    canvas.addEventListener('touchstart', e => {
+        if (isGameOver || isPaused) return;
+        e.preventDefault(); // Prevent scrolling
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        // Removed vibration on touchstart
+    });
+
+    canvas.addEventListener('touchmove', e => {
+        if (isGameOver || isPaused) return;
+        e.preventDefault(); // Prevent scrolling
+
+        const touchEndX = e.touches[0].clientX;
+        const touchEndY = e.touches[0].clientY;
+
+        const diffX = touchEndX - touchStartX;
+        const diffY = touchEndY - touchStartY;
+
+        if (Math.abs(diffX) > Math.abs(diffY)) { // Horizontal swipe
+            if (Math.abs(diffX) > touchThreshold) {
+                if (diffX > 0 && dx === 0) { dx = 1; dy = 0; } // Removed vibration
+                else if (diffX < 0 && dx === 0) { dx = -1; dy = 0; } // Removed vibration
+            }
+        }
+
+        else { // Vertical swipe
+            if (Math.abs(diffY) > touchThreshold) {
+                if (diffY > 0 && dy === 0) { dx = 0; dy = 1; } // Removed vibration
+                else if (diffY < 0 && dy === 0) { dx = 0; dy = -1; } // Removed vibration
+            }
+        }
+    });
+
+    // Joystick controls for mobile (button press)
+    function handleJoystickInput(direction) {
+        if (isGameOver || isPaused) return;
+
+        switch (direction) {
+            case 'up': if (dy === 0) { dx = 0; dy = -1; } break;
+            case 'down': if (dy === 0) { dx = 0; dy = 1; } break;
+            case 'left': if (dx === 0) { dx = -1; dy = 0; } break;
+            case 'right': if (dx === 0) { dx = 1; dy = 0; } break;
+        }
+        // Removed vibration on joystick press
+    }
+
+    joyUpBtn.addEventListener('click', () => handleJoystickInput('up'));
+    joyDownBtn.addEventListener('click', () => handleJoystickInput('down'));
+    joyLeftBtn.addEventListener('click', () => handleJoystickInput('left'));
+    joyRightBtn.addEventListener('click', () => handleJoystickInput('right'));
+
+    actionBtn.onclick = initGame;
+    pauseBtn.addEventListener('click', togglePause);
+    displayLeaderboard();
+
+    snakeColorPicker.addEventListener('input', (e) => { snakeColor = e.target.value; });
+    foodColorPicker.addEventListener('input', (e) => { foodColor = e.target.value; });
+    speedBoostFoodColorPicker.addEventListener('input', (e) => { speedBoostFoodColor = e.target.value; });
+    // bgColorPicker.addEventListener('input', (e) => { bgColor = e.target.value; }); // No picker, so no listener needed
+
+    muteMusicBtn.addEventListener('click', () => {
+        isMusicMuted = !isMusicMuted;
+        if (isMusicMuted) {
+            backgroundMusic.pause();
+            muteMusicBtn.innerText = '開啟音樂';
+            muteMusicBtn.style.backgroundColor = '#4CAF50';
+        } else {
+            if (!isGameOver && !isPaused) { // Only play if not game over and not paused
+                backgroundMusic.play().catch(e => console.log("Music auto-play prevented:", e));
+            }
+            muteMusicBtn.innerText = '靜音音樂';
+            muteMusicBtn.style.backgroundColor = '#f44336';
+        }
+    });
+
+    clearLeaderboardBtn.addEventListener('click', () => {
+        localStorage.removeItem('snakeHighScores');
+        highScores = [];
+        displayLeaderboard();
+    });
+
+    // Removed vibrationDurationInput event listener
+
+    // Initial state for overlay and buttons
+    statusText.innerText = '貪吃蛇'; // Initial text
+    actionBtn.innerText = '開始遊戲'; // Initial button text
+    actionBtn.style.display = 'inline-block'; // Ensure it's visible initially
+    overlay.style.display = 'flex'; // Ensure overlay is visible initially
+    pauseBtn.style.display = 'none'; // Ensure pause button is hidden initially
+})();
+</script>
